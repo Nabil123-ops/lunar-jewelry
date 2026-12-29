@@ -14,5 +14,5 @@
       "migrations_dir": "migrations",
     },
   ],
-  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "lunaria-jewelry-images" }],
+  // Set LUNARIA_R2_BUCKET at build time to add the optional IMAGES binding.
 }

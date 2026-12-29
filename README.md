@@ -1,6 +1,6 @@
 # Lunaria Jewelry
 
-A multilingual jewelry storefront for Cloudflare Workers. The store uses React, TanStack Start, React Query and Tailwind CSS. D1 holds the catalog, accounts, sessions, wishlists, announcements and orders. The Worker serves uploaded photos from a private R2 bucket. No other database or authentication service is required.
+A multilingual jewelry storefront for Cloudflare Workers. The store uses React, TanStack Start, React Query and Tailwind CSS. D1 holds the catalog, accounts, sessions, wishlists, announcements and orders. The Worker serves uploaded photos from D1 or an optional private R2 bucket. No other database or authentication service is required.
 
 WhatsApp links use **+961 76 417 909** in `src/lib/jewellery.ts`. The masthead and six-second skippable intro use the supplied Lunaria artwork. The shop supports English, French and Arabic. Admin tools are in English.
 
@@ -21,16 +21,24 @@ Generate the local secret only once. Open the printed local URL. Visit `/admin` 
 
 ## Connect Cloudflare when ready
 
-1. In Cloudflare Workers Builds, connect `main` to the Worker named `lunar-jewelry`. Use the repository root, Node 24, build command `npm run build` and deploy command `npx wrangler deploy`. Use a deployment token with access to this Worker's D1 and R2 resources. R2 must be enabled in this account.
-2. Wrangler resolves the D1 database `lunaria-jewelry` (binding `DB`) and the private R2 bucket `lunaria-jewelry-images` (binding `IMAGES`) by name. It can create missing resources during deployment. Keep these names exclusive to this store. Leave `database_id` out of the shared configuration. If provisioning is denied, check the deployment token permissions or create the named resources in the same account before deploying again.
-3. Open the deployed homepage. On a completely empty database the Worker initializes the first three migrations in one batch, including five categories, and records them in `d1_migrations`. No sample products, accounts or orders are added. Databases containing application tables skip this step.
+1. In Cloudflare Workers Builds, connect `main` to the Worker named `lunar-jewelry`. Use the repository root, Node 24, build command `npm run build` and deploy command `npx wrangler deploy`. Use a deployment token with access to this Worker and its D1 database.
+2. Wrangler resolves the D1 database `lunaria-jewelry` (binding `DB`) by name and can create it during deployment. Keep this database exclusive to the store. Leave `database_id` out of the shared configuration. If provisioning is denied, check the deployment token permissions or create the named database in the same account before deploying again.
+3. Open the deployed homepage. On a completely empty database the Worker initializes the first four migrations in one batch, including five categories, and records them in `d1_migrations`. No sample products, accounts or orders are added. Databases containing application tables skip this step.
 4. For an existing database or future upgrades, use `npx wrangler login` and `npx wrangler whoami` to check the account, then run `npm run db:remote` after checking the database name. Back up old catalog prices before applying migration 0003. It sets them to $0 and rejects future nonzero prices. Historical orders remain intact. Keep preview builds separate from production data and secrets.
 5. Set a **secret** called `ADMIN_SETUP_TOKEN` under the Worker's settings. Generate a unique value with `openssl rand -hex 32` and keep it private. Save and deploy the secret. You can also use `npx wrangler secret put ADMIN_SETUP_TOKEN` after the first deploy.
 6. Visit `https://your-worker-host/admin`. Enter the token, your chosen email and a unique password of 12 to 128 characters. Click **Create admin**. Remove the setup secret after success and verify you can sign in again at `/admin`. A database constraint permits only one owner. Customer registration at `/auth` cannot grant admin access.
 
+## Photo storage
+
+The default build requires D1 only. Uploads share the database storage quota with orders and accounts. D1 stores the bytes in base64 chunks, which adds about one third to their size. Prefer optimized WebP photos and use R2 for a growing catalog. The first upload creates the photo table on older stores if needed.
+
+To use R2, create a private bucket such as `lunaria-jewelry-images` in the Worker’s account. Check the deploy token’s R2 permissions and set `LUNARIA_R2_BUCKET` to the exact bucket name in **Workers Builds** as a build variable. Rebuild and deploy. Vite adds the `IMAGES` binding, and `/admin/storage` shows the active backend. Leave the variable unset if no bucket is available. For a local test, run `LUNARIA_R2_BUCKET=lunaria-jewelry-images npm run build` and then `npm run preview`.
+
+New uploads go to the configured bucket. D1 images remain readable at their existing URLs and continue to use database space. Keep the same bucket bound once store photos are in R2. Changing or removing it makes those photos unavailable.
+
 ## Manage the store
 
-- In **Storage** check D1 and R2. In **Categories**, edit existing groups or add a category and subcategories.
+- In **Storage** check the active photo destination. In **Categories**, edit existing groups or add a category and subcategories.
 - In **Products**, click **Add product**, set a name, category, material and description, and upload a JPEG, PNG or WebP up to 8 MB. Select **Visible in shop** to publish and use the new-arrival option to feature a piece. Save. Uploaded file URLs are publicly readable through the storefront. Upload only public catalog photography.
 - Edit **Announcement** to set the top bar. Review the photography, gold purity, packaging, delivery and payment copy with the store owner. The campaign photos are illustrations. Replace them with accurate inventory imagery before promoting the store.
 - Products display **$0 · Inquire**. The shop takes no payments. A guest or signed-in customer can inquire about a single piece or the contents of their bag. Submitting their details saves an inquiry in D1 and opens a WhatsApp draft. The customer still needs to tap **Send** in WhatsApp.

@@ -1,6 +1,7 @@
 import store from "../../migrations/0001_store.sql?raw";
 import categories from "../../migrations/0002_categories.sql?raw";
 import inquiries from "../../migrations/0003_inquiries.sql?raw";
+import photos from "../../migrations/0004_photos.sql?raw";
 import type { DB } from "./storage.server";
 
 // This baseline is only for newly provisioned databases. Use Wrangler migrations for upgrades.
@@ -8,6 +9,7 @@ const baseline = [
   ["0001_store.sql", store],
   ["0002_categories.sql", categories],
   ["0003_inquiries.sql", inquiries],
+  ["0004_photos.sql", photos],
 ] as const;
 const initialized = new WeakSet<DB>();
 
@@ -30,7 +32,7 @@ export async function initializeEmptyStore(db: DB) {
     )`),
     ];
     for (const [name, source] of baseline) {
-      // In these three files only a statement's final semicolon ends a line.
+      // In these files only a statement's final semicolon ends a line.
       // Preserve internal semicolons in the inquiry triggers.
       for (const sql of source.trim().split(/;[ \t]*\r?\n/)) {
         if (sql.trim()) statements.push(db.prepare(sql.trim()));

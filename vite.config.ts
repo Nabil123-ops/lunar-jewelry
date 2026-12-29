@@ -8,7 +8,13 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      config: () => {
+        const bucket = process.env["LUNARIA_R2_BUCKET"]?.trim();
+        return bucket ? { r2_buckets: [{ binding: "IMAGES", bucket_name: bucket }] } : {};
+      },
+    }),
     tailwind(),
     tanstackStart({ server: { entry: "server" } }),
     react(),

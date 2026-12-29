@@ -1,4 +1,5 @@
-import { requireBindings, type Images } from "./storage.server";
+import { requireBindings } from "./storage.server";
+import { getPhoto, putPhoto } from "./photos.server";
 
 export const imageLimit = 8 * 1024 * 1024;
 const mime = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -19,15 +20,21 @@ export async function imageKey(bytes: ArrayBuffer, preview = false) {
   ).join("");
   return "shop/" + (preview ? "preview-" : "") + hash + "." + ext;
 }
-export async function saveImage(bucket: Images, bytes: ArrayBuffer, preview = false) {
+export async function saveImage(bytes: ArrayBuffer, preview = false) {
+  const { db, images } = requireBindings();
   const key = await imageKey(bytes, preview);
+  if (!images) {
+    const localKey = key.replace("shop/", "shop/d1-");
+    await putPhoto(db, localKey, bytes);
+    return "/media/" + localKey;
+  }
   const ext = extension(bytes);
-  await bucket.put(key, bytes, { httpMetadata: { contentType: mime[ext] } });
+  await images.put(key, bytes, { httpMetadata: { contentType: mime[ext] } });
   return "/media/" + key;
 }
 export async function serveImage(request: Request) {
   const path = new URL(request.url).pathname;
-  const match = path.match(/^\/media\/shop\/(?:preview-)?[a-f0-9]{64}\.(jpg|png|webp)$/);
+  const match = path.match(/^\/media\/shop\/(?:d1-)?(?:preview-)?[a-f0-9]{64}\.(jpg|png|webp)$/);
   if (!match || !["GET", "HEAD"].includes(request.method))
     return new Response(null, { status: 404 });
   // The public key is content addressed. Never forward user headers or query parameters.
@@ -37,8 +44,11 @@ export async function serveImage(request: Request) {
   let response = await edge?.match(key).catch(() => undefined);
   const hit = !!response;
   if (!response) {
-    const { images } = requireBindings();
-    const object = await images.get(path.slice(7));
+    const { db, images } = requireBindings();
+    const imagePath = path.slice(7);
+    const object = imagePath.startsWith("shop/d1-")
+      ? await getPhoto(db, imagePath)
+      : await images?.get(imagePath);
     if (!object)
       return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     response = new Response(object.body, {

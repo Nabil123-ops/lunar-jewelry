@@ -35,13 +35,13 @@ export interface Images {
   ): Promise<unknown>;
   get(key: string): Promise<{ body: ReadableStream; arrayBuffer(): Promise<ArrayBuffer> } | null>;
 }
-export type Bindings = { DB: DB; IMAGES: Images; ADMIN_SETUP_TOKEN?: string };
+export type Bindings = { DB: DB; IMAGES?: Images; ADMIN_SETUP_TOKEN?: string };
 export function bindings() {
   return env as unknown as Bindings;
 }
 export function requireBindings() {
   const { DB: db, IMAGES: images } = bindings();
-  if (!db || !images) throw new Error("Connect the DB and IMAGES bindings.");
+  if (!db) throw new Error("Connect the DB binding.");
   return { db, images };
 }
 export function store() {

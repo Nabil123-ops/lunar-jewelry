@@ -593,9 +593,9 @@ function Photo({
     onBusy(true);
     try {
       onChange(await uploadImage({ data: form }));
-      toast.success("Uploaded to R2. Save to publish your changes.");
+      toast.success("Photo uploaded. Save to publish your changes.");
     } catch {
-      toast.error("Upload failed. Check the image format and R2 connection.");
+      toast.error("Upload failed. Check the image format and storage connection.");
     } finally {
       setUploading(false);
       onBusy(false);
@@ -605,7 +605,7 @@ function Photo({
     <div className="flex items-center gap-4 p-4 bg-ivory">
       {value && <img src={value} alt="Selected photo" className="size-20 object-contain" />}
       <label className="grid gap-2 text-sm min-w-0">
-        <strong>{uploading ? "Uploading…" : "Upload photo to R2"}</strong>
+        <strong>{uploading ? "Uploading…" : "Upload photo"}</strong>
         <input
           type="file"
           disabled={uploading}
@@ -640,7 +640,7 @@ function Categories() {
             + Add category
           </button>
         ) : (
-          <p>Checking the D1 database and R2 bucket. See Storage if this persists.</p>
+          <p>Checking storage. See Storage if this persists.</p>
         )}
         {categories.map((c) => (
           <div key={c.id} className="flex gap-4 items-center border-b pb-4">
@@ -732,9 +732,11 @@ function Storage() {
       <h2 className="text-3xl">Cloudflare</h2>
       <p className="mt-4">
         {data
-          ? "D1 database and R2 image storage connected."
+          ? data.photos === "R2"
+            ? "D1 database and R2 image storage connected."
+            : "D1 connected. Uploaded photos use database space until you connect an R2 bucket."
           : isError
-            ? "Unable to reach storage. Check DB and IMAGES bindings."
+            ? "Unable to reach storage. Check D1 and any configured R2 bucket."
             : "Checking storage…"}
       </p>
       <button className="text-link mt-5" onClick={() => refetch()}>

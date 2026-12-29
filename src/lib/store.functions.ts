@@ -175,14 +175,12 @@ export const uploadImage = createServerFn({ method: "POST" })
     if (!(v instanceof FormData)) throw new Error("Choose an image.");
     return v;
   })
-  .handler(async ({ data, context }) => {
-    if (!context.db) throw new Error("Image uploads require R2.");
+  .handler(async ({ data }) => {
     const file = data.get("image");
     const { saveImage, imageLimit } = await import("./media.server");
     if (!file || typeof file === "string" || file.size > imageLimit)
       throw new Error("Choose an image up to 8 MB.");
-    const { requireBindings } = await import("./storage.server");
-    return saveImage(requireBindings().images, await file.arrayBuffer());
+    return saveImage(await file.arrayBuffer());
   });
 export const storageStatus = createServerFn({ method: "POST" })
   .middleware([owner])
@@ -190,6 +188,6 @@ export const storageStatus = createServerFn({ method: "POST" })
     const { requireBindings } = await import("./storage.server");
     const { db, images } = requireBindings();
     await db.prepare("SELECT 1 FROM accounts LIMIT 1").first();
-    await images.get("health-check/missing");
-    return { mode: "d1" };
+    await images?.get("health-check/missing");
+    return { mode: "d1", photos: images ? "R2" : "D1" };
   });

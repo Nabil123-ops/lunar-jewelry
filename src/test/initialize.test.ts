@@ -1,3 +1,4 @@
+import { putPhoto, getPhoto } from "@/lib/photos.server";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 import { initializeEmptyStore } from "@/lib/initialize.server";
@@ -47,7 +48,7 @@ it("sets up a fresh D1 database once and records the baseline for Wrangler", asy
       .prepare("SELECT name FROM d1_migrations ORDER BY id")
       .all()
       .map((row) => row["name"]),
-  ).toEqual(["0001_store.sql", "0002_categories.sql", "0003_inquiries.sql"]);
+  ).toEqual(["0001_store.sql", "0002_categories.sql", "0003_inquiries.sql", "0004_photos.sql"]);
   expect(sql.prepare("SELECT * FROM categories").all()).toHaveLength(5);
   expect(sql.prepare("SELECT * FROM accounts").all()).toHaveLength(0);
   expect(sql.prepare("SELECT * FROM sqlite_master WHERE type='trigger'").all()).toHaveLength(2);
@@ -63,5 +64,18 @@ it("leaves an existing database alone, including one without migration records",
   await initializeEmptyStore(localBinding(sql));
   expect(sql.prepare("SELECT price FROM products").get()?.["price"]).toBe(42);
   expect(sql.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).toHaveLength(1);
+  sql.close();
+});
+
+it("keeps large D1 photos intact and deduplicates uploads on a pre-R2 store", async () => {
+  const sql = new DatabaseSync(":memory:");
+  const db = localBinding(sql);
+  const bytes = new Uint8Array(2_100_005);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = i % 251;
+  await putPhoto(db, "photo", bytes.buffer);
+  await putPhoto(db, "photo", bytes.buffer);
+  expect(sql.prepare("SELECT count(*) AS n FROM photo_chunks").get()?.["n"]).toBe(3);
+  expect(await getPhoto(db, "missing")).toBeNull();
+  expect((await getPhoto(db, "photo"))?.body.equals(bytes)).toBe(true);
   sql.close();
 });
