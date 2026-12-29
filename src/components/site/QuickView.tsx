@@ -1,8 +1,9 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { WhatsAppIcon } from "./Brand";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { formatPrice, type Product } from "@/lib/catalog";
+import { type Product } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { PieceImage } from "./PieceImage";
 
@@ -25,7 +26,9 @@ export function QuickView({ piece }: { piece: Product }) {
           <div className="quick-copy">
             <p className="eyebrow text-beige-dark">{piece.material}</p>
             <Dialog.Title className="text-4xl lg:text-5xl my-4">{piece.name}</Dialog.Title>
-            <p className="text-lg">{formatPrice(piece.price)}</p>
+            <p className="text-lg">
+              <bdi dir="ltr">$0</bdi> · {t("inquire")}
+            </p>
             <Dialog.Description className="text-sm text-muted-foreground leading-6 my-5">
               {piece.description}
             </Dialog.Description>
@@ -34,6 +37,16 @@ export function QuickView({ piece }: { piece: Product }) {
                 <ShoppingBag />
                 {t("addToBag")}
               </button>
+            </Dialog.Close>
+            <Dialog.Close asChild>
+              <Link
+                to="/checkout"
+                search={{ piece: piece.slug }}
+                className="flex justify-center items-center gap-2 mt-4 text-sm"
+              >
+                <WhatsAppIcon size={17} />
+                {t("checkout")}
+              </Link>
             </Dialog.Close>
             <Dialog.Close asChild>
               <Link to="/product/$slug" params={{ slug: piece.slug }} className="text-link mt-5">

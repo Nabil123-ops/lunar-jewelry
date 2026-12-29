@@ -11,6 +11,7 @@ import {
   type Statement,
 } from "@/lib/storage.server";
 import { extension, imageLimit } from "@/lib/media.server";
+import inquiryOnly from "../../migrations/0003_inquiries.sql?raw";
 import schema from "../../migrations/0001_store.sql?raw";
 import { orderSchema } from "@/lib/checkout";
 
@@ -60,11 +61,9 @@ const product = {
 };
 const input = orderSchema.parse({
   name: "Test Customer",
-  contact: { kind: "email", value: "test@example.test" },
-  destination: "lebanon",
-  city: "Beirut",
-  address: "Example Street",
-  payment: "whish_money",
+  phone: "+961 70 000 000",
+  requestId: crypto.randomUUID(),
+  notes: "Size 52",
   lines: [{ slug: "test", qty: 2, price: 1 }],
 });
 describe("Cloudflare shop", () => {
@@ -73,17 +72,38 @@ describe("Cloudflare shop", () => {
     expect(await adminRole(db, "owner")).toBe(true);
     expect(await adminRole(db, "customer")).toBe(false);
   });
-  it("charges the D1 price, stores the items and limits order history by customer", async () => {
+  it("saves WhatsApp inquiries with zero totals and scopes customer history", async () => {
     const { db } = fixture();
     await writeProduct(db, product, true);
     const receipt = await checkoutD1(db, input, "buyer");
-    expect(receipt.total).toBe(50.5);
-    await checkoutD1(db, { ...input, payment: "cash_on_delivery" }, null);
+    expect(receipt.total).toBe(0);
+    await checkoutD1(db, input, null);
     expect(await readOrders(db, "buyer", 0)).toMatchObject([
-      { id: receipt.id, status: "awaiting payment", items: [{ price: 25.25, qty: 2 }] },
+      {
+        id: receipt.id,
+        status: "inquiry",
+        payment: "whatsapp",
+        notes: "Size 52",
+        items: [{ name: "Test ring", price: 0, qty: 2 }],
+      },
     ]);
     expect(await readOrders(db, "someone-else", 0)).toEqual([]);
     expect(await readOrders(db, null, 0)).toHaveLength(2);
+  });
+  it("resets old catalog prices and prevents nonzero inserts or updates", async () => {
+    const { sql, db } = fixture();
+    await writeProduct(db, product, true);
+    expect(sql.prepare("SELECT price FROM products").get()).toMatchObject({ price: 0 });
+    sql.exec("UPDATE products SET price=123");
+    expect((await readProducts(db))[0]?.price).toBe(0);
+    sql.exec(inquiryOnly);
+    expect(sql.prepare("SELECT price FROM products").get()).toMatchObject({ price: 0 });
+    expect(() => sql.exec("UPDATE products SET price=50")).toThrow("inquiry only");
+    expect(() =>
+      sql.exec(
+        "INSERT INTO products SELECT 'other',name,100,category,subcategory,material,image_url,description,is_new,active,created_at FROM products",
+      ),
+    ).toThrow("inquiry only");
   });
   it("coalesces concurrent checkout retries but allows a fresh purchase", async () => {
     const { db } = fixture();

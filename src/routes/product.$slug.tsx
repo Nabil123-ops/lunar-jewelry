@@ -1,12 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ShoppingBag, ArrowLeft, Gift, Heart, Maximize2, Truck, X } from "lucide-react";
-import { formatPrice, productsQuery } from "@/lib/catalog";
+import { productsQuery } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
-import { whatsapp } from "@/lib/jewellery";
+
 import { WhatsAppIcon } from "@/components/site/Brand";
 import { ProductCard } from "@/components/site/ProductCard";
 import { PieceImage } from "@/components/site/PieceImage";
@@ -50,7 +50,6 @@ function ProductPage() {
     .filter((other) => other.active && other.slug !== p.slug)
     .sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category))
     .slice(0, 4);
-  const message = `${t("greeting")} ${p.name} (${p.material}).`;
   return (
     <div className="wrap product-view pt-6 pb-16">
       <Link
@@ -91,7 +90,9 @@ function ProductPage() {
         <div className="product-copy md:max-w-lg animate-rise">
           <p className="eyebrow text-beige-dark">{p.material}</p>
           <h1 className="text-[clamp(2.6rem,4.5vw,4.5rem)] leading-[1.04] mt-4">{p.name}</h1>
-          <p className="text-xl mt-5">{formatPrice(p.price)}</p>
+          <p className="text-xl mt-5">
+            <bdi dir="ltr">$0</bdi> · {t("inquire")}
+          </p>
           <p className="mt-6 pt-6 border-t text-muted-foreground leading-7">{p.description}</p>
           <div className="flex gap-3 mt-8">
             <button onClick={() => add(p.slug)} className="action flex-1">
@@ -107,15 +108,14 @@ function ProductPage() {
               <Heart size={20} className={saved ? "fill-foreground" : ""} />
             </button>
           </div>
-          <a
-            href={whatsapp(message)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to="/checkout"
+            search={{ piece: p.slug }}
             className="flex gap-3 justify-center items-center mt-3 py-4 bg-ivory hover:bg-beige text-sm transition-colors"
           >
             <WhatsAppIcon />
-            {t("inquire")} · WhatsApp
-          </a>
+            {t("checkout")}
+          </Link>
           <ul className="mt-7 space-y-4 text-sm text-muted-foreground">
             <li className="flex gap-3 items-center">
               <Truck size={19} />

@@ -2,7 +2,7 @@ import { StudioLogin } from "@/components/site/StudioLogin";
 import { studioState, logout as endSession } from "@/lib/studio.functions";
 import type { ShopChange } from "@/lib/store.functions";
 import { photoChoices } from "@/lib/product-images";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import {
   statuses,
 } from "@/lib/store.functions";
 import { PieceImage } from "@/components/site/PieceImage";
-import { paymentLabel } from "@/lib/checkout";
+import { paymentLabel, replyLink } from "@/lib/checkout";
 import { useAuth } from "@/lib/auth";
 import {
   useCategories,
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/admin")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: Admin,
+  component: () => <Admin tab="orders" />,
 });
 
 const field =
@@ -63,9 +63,9 @@ async function change(data: ShopChange) {
   }
 }
 
-function Admin() {
+export function Admin({ tab }: { tab: (typeof tabs)[number] }) {
   const { user, isAdmin, ready } = useAuth();
-  const [tab, setTab] = useState<(typeof tabs)[number]>("orders");
+
   const qc = useQueryClient();
   const session = useQuery({
     queryKey: ["studio-session"],
@@ -103,13 +103,14 @@ function Admin() {
         <h1 className="text-5xl mt-2">Admin Dashboard</h1>
         <div className="flex flex-wrap gap-x-7 gap-y-4 mt-8 mb-10 eyebrow border-b border-border">
           {tabs.map((t) => (
-            <button
+            <Link
               key={t}
-              onClick={() => setTab(t)}
+              to={`/admin/${t}` as const}
+              aria-current={tab === t ? "page" : undefined}
               className={`pb-3 -mb-px border-b ${tab === t ? "border-foreground" : "border-transparent text-muted-foreground"}`}
             >
               {t === "settings" ? "Announcement" : t}
-            </button>
+            </Link>
           ))}
         </div>
         {tab === "orders" && <Orders />}
@@ -127,6 +128,7 @@ function Orders() {
   const { id } = useContext(StudioContext);
   const orders = useInfiniteQuery({
     queryKey: ["admin-orders", id],
+    refetchInterval: 30000,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       return adminOrders({ data: pageParam });
@@ -149,11 +151,22 @@ function Orders() {
         Could not load orders. Retry
       </button>
     );
-  if (!data.length) return <p className="text-muted-foreground">No orders yet.</p>;
+  if (!data.length) return <p className="text-muted-foreground">No inquiries or orders yet.</p>;
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-3xl">Inquiries &amp; orders</h2>
+        <button className="text-link" disabled={orders.isFetching} onClick={() => orders.refetch()}>
+          Refresh
+        </button>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        An inquiry is saved before WhatsApp opens. Confirm the price and availability with the
+        customer before marking it confirmed.
+      </p>
       {data.map((o) => {
-        const items = o.items as { name: string; qty: number; price: number }[];
+        const items = o.items;
+        const reply = o.payment === "whatsapp" ? replyLink(o.phone, o.id) : null;
         return (
           <div key={o.id} className="border border-border p-5 grid md:grid-cols-4 gap-4 text-sm">
             <div>
@@ -162,7 +175,7 @@ function Orders() {
               <p className="eyebrow mt-2">{paymentLabel(o.payment)}</p>
             </div>
             <div>
-              <p>{o.name}</p>
+              <p className="font-medium break-words">{o.name}</p>
               <a
                 className="underline break-all"
                 dir="ltr"
@@ -170,21 +183,38 @@ function Orders() {
               >
                 {o.phone}
               </a>
-              <p className="text-muted-foreground">
-                {o.city} — {o.address}
-              </p>
-              {o.notes && <p className="italic mt-1">“{o.notes}”</p>}
+              {reply && (
+                <a
+                  className="block text-link mt-3"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={reply}
+                >
+                  Reply on WhatsApp
+                </a>
+              )}
+              {(o.city || o.address) && (
+                <p className="text-muted-foreground">
+                  {[o.city, o.address].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {o.notes && (
+                <p className="italic mt-1 break-words whitespace-pre-wrap">“{o.notes}”</p>
+              )}
             </div>
             <div>
               {items.map((i, n) => (
-                <p key={n}>
+                <p className="break-words" key={n}>
                   {i.qty} × {i.name}
                 </p>
               ))}
-              <p className="mt-2 font-medium">{formatPrice(Number(o.total))}</p>
+              {o.payment !== "whatsapp" && (
+                <p className="mt-2 font-medium">{formatPrice(Number(o.total))}</p>
+              )}
             </div>
             <div>
               <select
+                aria-label={"Status " + o.id}
                 value={o.status}
                 onChange={(e) => setStatus(o.id, e.target.value)}
                 className={field}
@@ -291,6 +321,7 @@ function Products() {
     if (!edit || busy) return;
     const row = {
       ...edit,
+      price: 0 as const,
       slug:
         edit.slug ||
         edit.name
@@ -346,16 +377,7 @@ function Products() {
           className={field}
         />
         <div className="grid grid-cols-2 gap-4">
-          <input
-            required
-            type="number"
-            step="0.01"
-            min={0}
-            placeholder="Price (USD)"
-            value={edit.price}
-            onChange={(e) => setEdit({ ...edit, price: Number(e.target.value) })}
-            className={field}
-          />
+          <p className="text-sm p-3 bg-ivory">$0 · Inquire via WhatsApp</p>
           <input
             placeholder="Material (e.g. 18K Yellow Gold · Diamond)"
             value={edit.material}
@@ -497,7 +519,7 @@ function Products() {
                 {!p.active && "· hidden"}
               </p>
             </div>
-            <span>{formatPrice(p.price)}</span>
+            <span>$0 · Inquire</span>
             <button
               disabled={!!draft}
               onClick={() => {

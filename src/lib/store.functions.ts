@@ -84,6 +84,8 @@ export const adminOrders = createServerFn({ method: "POST" })
   });
 
 export const statuses = [
+  "inquiry",
+  "contacted",
   "new",
   "awaiting payment",
   "confirmed",
@@ -106,7 +108,7 @@ const product = z.object({
   description: z.string().max(10000),
   image_url: photo,
   material: z.string().max(300),
-  price: z.number().nonnegative().max(1000000000),
+  price: z.literal(0),
   is_new: z.boolean(),
   active: z.boolean(),
 });

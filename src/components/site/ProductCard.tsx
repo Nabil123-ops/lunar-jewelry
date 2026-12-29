@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Heart } from "lucide-react";
-import { formatPrice, type Product } from "@/lib/catalog";
+import { type Product } from "@/lib/catalog";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n } from "@/lib/i18n";
 import { PieceImage } from "./PieceImage";
@@ -35,7 +35,9 @@ export function ProductCard({ p }: { p: Product }) {
             <ArrowUpRight size={17} className="hidden sm:block shrink-0 rtl:-scale-x-100" />
           </h3>
           <p className="text-xs text-muted-foreground mt-2">{p.material}</p>
-          <p className="mt-2 text-sm font-semibold">{formatPrice(p.price)}</p>
+          <p className="mt-2 text-sm font-semibold">
+            <bdi dir="ltr">$0</bdi> · {t("inquire")}
+          </p>
         </div>
       </Link>
       <QuickView piece={p} />

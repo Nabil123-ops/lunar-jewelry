@@ -48,7 +48,6 @@ function Shop() {
   const categories = useCategories();
   const category = categories.find((x) => x.id === c);
   const [large, setLarge] = useState(false);
-  const [sort, setSort] = useState("");
   const matches = searchPieces(data, q ?? "").filter(
     (p) => (!isNew || p.is_new) && (!type || matchesType(p, type)),
   );
@@ -57,7 +56,6 @@ function Shop() {
   const group = matches.filter((p) => !c || allStyles || p.category === c);
   const styles = [...new Set(group.map((p) => p.subcategory).filter(Boolean))];
   const list = group.filter((p) => !sub || p.subcategory === sub);
-  if (sort) list.sort((a, b) => (sort === "low" ? a.price - b.price : b.price - a.price));
   const title = q
     ? `“${q}”`
     : (sub ??
@@ -149,16 +147,6 @@ function Shop() {
                 ))}
               </select>
             )}
-            <select
-              className="shop-select"
-              aria-label={t("sort")}
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="">{t("sort")}</option>
-              <option value="low">{t("low")}</option>
-              <option value="high">{t("high")}</option>
-            </select>
             <div className="grid-options">
               <button
                 aria-pressed={large}

@@ -480,3 +480,31 @@
 .bag-pairings a:hover {
   color: var(--beige-dark);
 }
+.order-title.inquiry-title {
+  font-size: clamp(2.25rem, 6vw, 4.8rem);
+  line-height: 1.08;
+}
+.checkout-flow .order-field {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+}
+.checkout-flow textarea {
+  resize: vertical;
+}
+@media (max-width: 47.99rem) {
+  .checkout-summary .order-cover {
+    min-height: 92px;
+  }
+  .checkout-summary .order-inner {
+    padding: 16px 20px;
+  }
+  .checkout-summary .order-items {
+    max-height: 180px;
+  }
+  .checkout-summary .order-item {
+    grid-template-columns: 56px 1fr auto;
+  }
+}

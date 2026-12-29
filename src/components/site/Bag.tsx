@@ -3,7 +3,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Gift, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { formatPrice, productsQuery } from "@/lib/catalog";
+import { productsQuery } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { PieceImage } from "./PieceImage";
 import { OrderHelp } from "./OrderHelp";
@@ -60,7 +60,7 @@ export function Bag({ drawer = false }: { drawer?: boolean }) {
           )
           .slice(0, 3)
       : [];
-  const total = rows.reduce((sum, { piece, qty }) => sum + (piece?.price ?? 0) * qty, 0);
+
   if (isPending)
     return (
       <p className="p-10 text-center" role="status">
@@ -129,7 +129,9 @@ export function Bag({ drawer = false }: { drawer?: boolean }) {
                       <Plus size={14} />
                     </button>
                   </div>
-                  <bdi dir="ltr">{formatPrice(piece.price * qty)}</bdi>
+                  <span>
+                    <bdi dir="ltr">$0</bdi> · {t("inquire")}
+                  </span>
                 </div>
                 {qty >= 20 && <p className="text-xs mt-2">{t("quantityLimit")}</p>}
               </div>
@@ -165,7 +167,7 @@ export function Bag({ drawer = false }: { drawer?: boolean }) {
                   <PieceImage piece={p} thumbnail className="aspect-square" />
                   <span className="block mt-2">{p.name}</span>
                   <bdi dir="ltr" className="block mt-1 text-muted-foreground">
-                    {formatPrice(p.price)}
+                    <bdi dir="ltr">$0</bdi> · {t("inquire")}
                   </bdi>
                 </Link>
               ))}
@@ -188,7 +190,7 @@ export function Bag({ drawer = false }: { drawer?: boolean }) {
         <div className={drawer ? "" : "order-inner"}>
           <div className="subtotal" aria-live="polite">
             <h3>{t("itemTotal")}</h3>
-            <bdi dir="ltr">{formatPrice(total)}</bdi>
+            <bdi dir="ltr">$0</bdi>
           </div>
           {!drawer && <p className="order-note">{t("payment")}</p>}
           {rows.every((row) => row.piece) && (

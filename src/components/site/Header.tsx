@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { useCategories, infoQuery, formatPrice, productsQuery, type Category } from "@/lib/catalog";
+import { useCategories, infoQuery, productsQuery, type Category } from "@/lib/catalog";
 import { pieceTypes, searchPieces, whatsapp } from "@/lib/jewellery";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
@@ -96,7 +96,9 @@ function SearchPanel({ close }: { close: () => void }) {
             >
               <PieceImage piece={p} thumbnail className="size-14 shrink-0" />
               <span className="font-display text-xl">{p.name}</span>
-              <span className="ms-auto text-sm">{formatPrice(p.price)}</span>
+              <span className="ms-auto text-sm">
+                <bdi dir="ltr">$0</bdi> · {t("inquire")}
+              </span>
             </Link>
           ))}
           {data && !results.length && <p>{t("empty")}</p>}

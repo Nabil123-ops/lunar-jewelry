@@ -1,3 +1,4 @@
+import { BoutiqueLinks } from "@/components/site/BoutiqueLinks";
 import { createFileRoute } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { phone, whatsapp } from "@/lib/jewellery";
@@ -42,9 +43,7 @@ function Contact() {
             {phone}
           </a>
         </p>
-        <p className="mt-2 text-sm">
-          {t("hours")} · <bdi dir="ltr">10:00 – 19:00</bdi>
-        </p>
+        <BoutiqueLinks />
         <p className="text-sm text-muted-foreground mt-3">{t("payment")}</p>
       </div>
     </section>

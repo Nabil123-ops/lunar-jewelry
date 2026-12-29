@@ -62,7 +62,7 @@ export async function readProducts(db: DB, admin = false) {
         "ORDER BY created_at DESC,slug",
     )
     .all<Product>();
-  return results.map((p) => ({ ...p, active: !!p.active, is_new: !!p.is_new }));
+  return results.map((p) => ({ ...p, price: 0, active: !!p.active, is_new: !!p.is_new }));
 }
 export async function readCategories(db: DB): Promise<ShopCategory[]> {
   const { results } = await db
@@ -87,7 +87,7 @@ export async function readOrders(db: DB, userId: string | null, offset: number) 
 export async function writeProduct(db: DB, p: Product, create: boolean) {
   const values = [
     p.name,
-    p.price,
+    0,
     p.category,
     p.subcategory,
     p.material,
@@ -122,66 +122,54 @@ export async function checkoutD1(
   // The same checkout retry has one primary key, including concurrent submissions.
   const id =
     "LJ-" +
-    (data.requestId
-      ? createHash("sha256")
-          .update(JSON.stringify([userId, data]))
-          .digest("hex")
-          .slice(0, 32)
-      : crypto.randomUUID().replaceAll("-", "")
-    ).toUpperCase();
-  const existing = async () =>
-    db
-      .prepare("SELECT id,total,payment FROM orders WHERE id=? AND user_id IS ?")
+    createHash("sha256")
+      .update(JSON.stringify([userId, data]))
+      .digest("hex")
+      .slice(0, 24)
+      .toUpperCase();
+  const receipt = async () => {
+    const row = await db
+      .prepare("SELECT items FROM orders WHERE id=? AND user_id IS ? AND payment='whatsapp'")
       .bind(id, userId)
-      .first<{ id: string; total: number; payment: typeof data.payment }>();
-  if (data.requestId) {
-    const prior = await existing();
-    if (prior) return prior;
-  }
+      .first<{ items: string }>();
+    return row ? { id, items: JSON.parse(row.items) as Order["items"], total: 0 } : null;
+  };
+  const existing = await receipt();
+  if (existing) return existing;
   const unique = [...new Set(data.lines.map((l) => l.slug))];
   if (unique.length !== data.lines.length) throw new Error("A piece appears twice in your bag.");
+  const placeholders = unique.map(() => "?").join(",");
   const { results } = await db
-    .prepare(
-      "SELECT slug,name,price FROM products WHERE active=1 AND slug IN (" +
-        unique.map(() => "?").join(",") +
-        ")",
-    )
+    .prepare("SELECT slug,name FROM products WHERE active=1 AND slug IN (" + placeholders + ")")
     .bind(...unique)
-    .all<Pick<Product, "name" | "slug" | "price">>();
+    .all<{ slug: string; name: string }>();
   const items = data.lines.map(({ slug, qty }) => {
-    const p = results.find((row) => row.slug === slug);
-    if (!p) throw new Error("One of the pieces in your bag is no longer available.");
-    return { ...p, qty };
+    const product = results.find((p) => p.slug === slug);
+    if (!product) throw new Error("A piece is no longer available.");
+    return { slug, name: product.name, qty, price: 0 };
   });
-  const total = items.reduce((sum, p) => sum + Math.round(p.price * 100) * p.qty, 0) / 100;
-
-  // Reject a concurrent price or availability change before writing the order.
-  const guards = items.map(() => "(slug=? AND price=?)").join(" OR ");
-  const stmt =
-    db.prepare(`INSERT INTO orders(id,user_id,name,phone,city,address,notes,items,total,payment,status,created_at)
- SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM products WHERE active=1 AND (${guards}))=? ON CONFLICT(id) DO NOTHING`);
-  const result = await stmt
+  const guards = items.map(() => "(slug=? AND name=?)").join(" OR ");
+  const result = await db
+    .prepare(
+      `INSERT INTO orders(id,user_id,name,phone,city,address,notes,items,total,payment,status,created_at)
+ SELECT ?,?,?,?,'','',?,?,0,'whatsapp','inquiry',? WHERE (SELECT COUNT(*) FROM products WHERE active=1 AND (${guards}))=? ON CONFLICT(id) DO NOTHING`,
+    )
     .bind(
       id,
       userId,
       data.name,
-      data.contact.value,
-      data.city,
-      data.address,
-      data.notes ?? "",
+      data.phone,
+      data.notes,
       JSON.stringify(items),
-      total,
-      data.payment,
-      data.payment === "whish_money" ? "awaiting payment" : "new",
       new Date().toISOString(),
-      ...items.flatMap((i) => [i.slug, i.price]),
+      ...items.flatMap((i) => [i.slug, i.name]),
       items.length,
     )
     .run();
   if (!result.meta.changes) {
-    const prior = await existing();
+    const prior = await receipt();
     if (prior) return prior;
     throw new Error("The collection changed. Refresh your bag and try again.");
   }
-  return { id, total, payment: data.payment };
+  return { id, total: 0, items };
 }

@@ -1,3 +1,4 @@
+import { BoutiqueLinks } from "@/components/site/BoutiqueLinks";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useCategories } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
@@ -56,11 +57,12 @@ export function Footer() {
               <WhatsAppIcon />
               <bdi dir="ltr">{phone}</bdi>
             </a>
+            <BoutiqueLinks />
           </div>
         </div>
         <div className="wrap border-t border-foreground/15 flex flex-wrap items-center gap-3 justify-between py-6 text-xs">
           <span dir="ltr">© {new Date().getFullYear()} Lunaria Jewelry</span>
-          <span>Whish Money · {t("cod")}</span>
+          <span>{t("checkout")}</span>
         </div>
       </footer>
     </>

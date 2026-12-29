@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { productsQuery, formatPrice, type Product } from "@/lib/catalog";
+import { productsQuery, type Product } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Gem, Gift, Truck, Plus, X } from "lucide-react";
@@ -17,13 +17,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Discover fine gold and diamond jewellery for women, men, babies and brides. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
+          "Discover fine gold and diamond jewellery for women, men, babies and brides. Inquire on WhatsApp for pricing, availability and delivery.",
       },
       { property: "og:title", content: "Lunaria Jewelry — Fine Gold & Diamond Jewellery" },
       {
         property: "og:description",
         content:
-          "Discover fine gold and diamond jewellery for women, men, babies and brides. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
+          "Discover fine gold and diamond jewellery for women, men, babies and brides. Inquire on WhatsApp for pricing, availability and delivery.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -134,7 +134,9 @@ function Look({ pieces }: { pieces: Product[] }) {
                   <div>
                     <h3>{piece.name}</h3>
                     <p>{piece.material}</p>
-                    <bdi dir="ltr">{formatPrice(piece.price)}</bdi>
+                    <span>
+                      <bdi dir="ltr">$0</bdi> · {t("inquire")}
+                    </span>
                   </div>
                   <FineArrow />
                 </Link>

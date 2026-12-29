@@ -70,7 +70,7 @@ function Account() {
           Sign out
         </button>
       </div>
-      <h2 className="text-3xl mt-14 mb-4">My orders</h2>
+      <h2 className="text-3xl mt-14 mb-4">My inquiries & orders</h2>
       {orders.isPending ? (
         <p>Loading…</p>
       ) : orders.isError ? (
@@ -81,11 +81,11 @@ function Account() {
             key={o.id}
             className="flex flex-wrap gap-3 justify-between border-b border-border py-4 text-sm"
           >
-            <span>{o.id}</span>
+            <span className="break-all">{o.id}</span>
             <span>{new Date(o.created_at).toLocaleDateString()}</span>
             <span>{paymentLabel(o.payment)}</span>
             <span className="capitalize">{o.status}</span>
-            <span>{formatPrice(Number(o.total))}</span>
+            {o.payment !== "whatsapp" && <span>{formatPrice(Number(o.total))}</span>}
           </div>
         ))
       ) : (

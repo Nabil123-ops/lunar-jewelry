@@ -15,3 +15,11 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 });
+
+it.each(["orders", "products", "categories", "settings", "storage"])(
+  "resolves the admin %s route",
+  (section) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/admin/" + section).at(-1)?.pathname).toBe("/admin/" + section);
+  },
+);

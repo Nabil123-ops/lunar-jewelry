@@ -1,67 +1,64 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PieceImage } from "@/components/site/PieceImage";
-import { contactSchema, orderSchema, worldwideEnquiry } from "@/lib/checkout";
+import { contactSchema, orderSchema, inquiryLink, replyLink } from "@/lib/checkout";
 import { illustrationFor, photoChoices } from "@/lib/product-images";
 
-const customer = {
-  name: "Amal & Élie",
-  contact: { kind: "email" as const, value: "amal+gift@example.com" },
-};
+const customer = { name: "Amal & Élie", phone: "+961 76 000 001", notes: "Size 54 · نقش" };
 const order = {
   ...customer,
-  destination: "lebanon",
-  city: "Beirut",
-  address: "Sample street, floor 2",
-  payment: "whish_money",
-  lines: [{ slug: "union-bands", qty: 1 }],
+  requestId: crypto.randomUUID(),
+  lines: [{ slug: "union-bands", qty: 2 }],
 };
-
-describe("Checkout", () => {
-  it("supports either contact method and both Lebanese payment methods", () => {
+describe("WhatsApp inquiries", () => {
+  it("accepts international and local inquiries without collecting an address", () => {
     expect(orderSchema.parse(order)).toEqual(order);
-    const cash = {
-      ...order,
-      contact: { kind: "phone", value: "+961 70 000 000" },
-      payment: "cash_on_delivery",
-    };
-    expect(orderSchema.parse(cash)).toEqual(cash);
+    expect(contactSchema.safeParse({ ...customer, phone: "+33 6 12 34 56 78" }).success).toBe(true);
   });
-  it("requires a name and a valid contact", () => {
+  it("requires contact details, valid quantities and a retry key", () => {
     for (const invalid of [
-      { name: "  " },
-      { contact: undefined },
-      { contact: { kind: "phone", value: "(---)" } },
-      { contact: { kind: "email", value: "no-email" } },
-    ])
-      expect(contactSchema.safeParse({ ...customer, ...invalid }).success).toBe(false);
-  });
-  it("prevents worldwide enquiries, incomplete orders and other methods from being submitted", () => {
-    for (const invalid of [
-      { destination: "worldwide" },
-      { payment: "western_union" },
-      { payment: undefined },
-      { address: "" },
+      { name: " " },
+      { phone: "oops" },
+      { phone: "" },
+      { requestId: "" },
       { lines: [] },
+      { lines: [{ slug: "x", qty: 21 }] },
     ])
       expect(orderSchema.safeParse({ ...order, ...invalid }).success).toBe(false);
   });
-  it("drafts a worldwide enquiry with the chosen contact and pieces", () => {
-    const url = new URL(worldwideEnquiry(customer, "France", [{ name: "Céleste Drops", qty: 2 }]));
-    expect(url.origin + url.pathname).toBe("https://wa.me/96176417909");
-    const message = url.searchParams.get("text");
-    for (const text of [
-      customer.name,
-      customer.contact.value,
-      "France",
-      "2 × Céleste Drops",
-      "Western Union",
-      "another method",
-    ])
-      expect(message).toContain(text);
+  it("strips prices and payment choices provided by clients", () => {
+    expect(
+      orderSchema.parse({
+        ...order,
+        payment: "cash_on_delivery",
+        total: 50,
+        lines: [{ ...order.lines[0], price: 100 }],
+      }),
+    ).toEqual(order);
+  });
+  it("uses the correct WhatsApp number, quantity, name, reference and notes", () => {
+    for (const lang of ["en", "ar", "fr"] as const) {
+      const url = new URL(
+        inquiryLink(lang, "LJ-1234", [{ name: "Céleste Drops", qty: 2 }], customer),
+      );
+      expect(url.origin + url.pathname).toBe("https://wa.me/96176417909");
+      const text = url.searchParams.get("text");
+      for (const part of [
+        "LJ-1234",
+        customer.name,
+        customer.notes,
+        "2 × Céleste Drops",
+        customer.phone,
+      ])
+        expect(text).toContain(part);
+      expect(text).not.toContain("$0");
+    }
+  });
+  it("lets the owner contact local or international customers", () => {
+    expect(replyLink("03 123 456", "LJ-A")).toContain("wa.me/9613123456?");
+    expect(replyLink("+33 6 12 34 56 78", "LJ-A")).toContain("wa.me/33612345678?");
   });
 });
-
 describe("Product photos", () => {
   it("maps all seven presets to distinct previews, including newly created listings", () => {
     const previews = photoChoices.map(([url, slug]) => {

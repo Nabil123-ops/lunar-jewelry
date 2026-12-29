@@ -89,13 +89,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Fine gold and diamond jewellery by Lunaria. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
+          "Fine gold and diamond jewellery by Lunaria. Inquire on WhatsApp for pricing, availability and delivery.",
       },
       { property: "og:title", content: "Lunaria Jewelry — Fine Gold & Diamond Jewellery" },
       {
         property: "og:description",
         content:
-          "Fine gold and diamond jewellery by Lunaria. Whish Money or cash on delivery in Lebanon. Contact us for worldwide orders.",
+          "Fine gold and diamond jewellery by Lunaria. Inquire on WhatsApp for pricing, availability and delivery.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

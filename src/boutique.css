@@ -873,3 +873,28 @@
     font-size: 1rem;
   }
 }
+.boutique-links {
+  display: grid;
+  gap: 0;
+  font-size: 0.89rem;
+  max-width: 22rem;
+  margin-top: 1.3rem;
+}
+.boutique-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 0;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.boutique-links a svg:last-child {
+  margin-inline-start: auto;
+  transition: transform 0.28s;
+}
+.boutique-links a:hover svg:last-child {
+  transform: translate(2px, -2px);
+}
+.site-footer .boutique-links {
+  font-size: 0.825rem;
+  margin-top: 0.75rem;
+}
