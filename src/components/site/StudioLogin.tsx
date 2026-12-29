@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { authenticate } from "@/lib/studio.functions";
+import { authenticate, signInError } from "@/lib/sign-in";
 
 export function StudioLogin({ setup, configured }: { setup: boolean; configured: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function StudioLogin({ setup, configured }: { setup: boolean; configured:
       if (result.ok) window.location.replace("/admin");
       else setError(result.message);
     } catch {
-      setError("Sign-in is unavailable. Check your connection and try again over HTTPS.");
+      setError(signInError());
     } finally {
       setBusy(false);
     }

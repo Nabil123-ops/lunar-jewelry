@@ -1,7 +1,7 @@
 import { useI18n } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { authenticate } from "@/lib/studio.functions";
+import { authenticate, signInError } from "@/lib/sign-in";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -47,7 +47,7 @@ function AuthPage() {
       if (result.ok) window.location.assign("/account");
       else setMsg(result.message);
     } catch {
-      setMsg("Could not access the account. Please retry.");
+      setMsg(signInError());
     } finally {
       setBusy(false);
     }

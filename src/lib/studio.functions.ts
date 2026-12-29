@@ -9,30 +9,30 @@ export const currentAccount = createServerFn({ method: "POST" }).handler(async (
 export const logout = createServerFn({ method: "POST" }).handler(async () =>
   (await import("./shop-account.server")).logout(),
 );
-export const authenticate = createServerFn({ method: "POST" })
+const email = z.string().trim().toLowerCase().max(254).email();
+const key = z.string().regex(/^[a-f0-9]{64}$/);
+const salt = z.string().regex(/^[a-f0-9]{32}$/);
+
+export const getLoginSalt = createServerFn({ method: "POST" })
+  .validator((input: unknown) => z.object({ email, admin: z.boolean() }).parse(input))
+  .handler(async ({ data }) =>
+    (await import("./shop-account.server")).loginSalt(data.email, data.admin),
+  );
+
+export const signInWithKey = createServerFn({ method: "POST" })
   .validator((input: unknown) =>
     z
       .object({
-        email: z.string().trim().toLowerCase().max(254).email(),
-        password: z.string().min(8).max(128),
+        email,
+        key,
+        salt,
         token: z.string().max(512).optional(),
         action: z.enum(["login", "studio", "setup", "register"]),
-      })
-      .refine((value) => value.action === "studio" || value.password.length >= 12, {
-        message: "Use at least 12 characters.",
-        path: ["password"],
       })
       .parse(input),
   )
   .handler(async ({ data }) => (await import("./shop-account.server")).authenticate(data));
 
-export const changeStudioPassword = createServerFn({ method: "POST" })
-  .validator((input: unknown) =>
-    z
-      .object({
-        oldPassword: z.string().min(8).max(128),
-        newPassword: z.string().min(12).max(128),
-      })
-      .parse(input),
-  )
+export const updateStudioKey = createServerFn({ method: "POST" })
+  .validator((input: unknown) => z.object({ oldKey: key, newKey: key, salt }).parse(input))
   .handler(async ({ data }) => (await import("./shop-account.server")).changePassword(data));

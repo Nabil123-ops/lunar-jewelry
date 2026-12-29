@@ -1,5 +1,6 @@
 import { StudioLogin } from "@/components/site/StudioLogin";
-import { changeStudioPassword, studioState, logout as endSession } from "@/lib/studio.functions";
+import { changeStudioPassword } from "@/lib/sign-in";
+import { studioState, logout as endSession } from "@/lib/studio.functions";
 import type { ShopChange } from "@/lib/store.functions";
 import { photoChoices } from "@/lib/product-images";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -752,6 +753,7 @@ function Storage() {
 }
 
 function PasswordForm() {
+  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -765,7 +767,7 @@ function PasswordForm() {
     setBusy(true);
     setError("");
     try {
-      const result = await changeStudioPassword({ data: { oldPassword, newPassword } });
+      const result = await changeStudioPassword(user!.email, oldPassword, newPassword);
       if (result.ok) window.location.replace("/admin");
       else setError(result.message);
     } catch {
