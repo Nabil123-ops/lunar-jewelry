@@ -21,19 +21,12 @@ Generate the local secret only once. Open the printed local URL. Visit `/admin` 
 
 ## Connect Cloudflare when ready
 
-1. Sign in with `npx wrangler login` and check the target account with `npx wrangler whoami`. Use a new D1 database and private R2 bucket exclusively for this store. Enable R2 on the intended account before creating the bucket.
-2. Create the resources with the following commands, or create them with the same names in the dashboard.
-
-```sh
-npx wrangler d1 create lunaria-jewelry
-npx wrangler r2 bucket create lunaria-jewelry-images
-```
-
-3. Replace the all-zero database ID in `wrangler.jsonc` with the new D1 UUID. If you chose other names, update the matching resource names. Keep the bindings `DB` and `IMAGES`. Commit the configuration before connecting the repository. Never put an API token, password or setup secret in the configuration.
-4. Run `npm run db:remote` after verifying the target. The migrations create the tables and five categories. On an existing store, migration 0003 sets all catalog prices to $0 and rejects future nonzero prices. Back up any old catalog prices you want to keep before applying it. Historical orders remain intact. Production starts without example products, accounts or orders.
-5. In Workers Builds, connect the repository to a Worker named `lunaria-jewelry` on branch `main`. Use the repository root, Node 24, build command `npm run build`, and deploy command `npm run deploy`. For a manual deployment instead, use the same two commands locally after installing dependencies. Keep preview builds separate from production data and secrets.
-6. Set a **secret** called `ADMIN_SETUP_TOKEN` under the Worker's settings. Generate a unique value with `openssl rand -hex 32` and keep it private. Save and deploy the secret. You can also use `npx wrangler secret put ADMIN_SETUP_TOKEN` after the first deploy.
-7. Visit `https://your-worker-host/admin`. Enter the token, your chosen email and a unique password of 12 to 128 characters. Click **Create admin**. Remove the setup secret after success and verify you can sign in again at `/admin`. A database constraint permits only one owner. Customer registration at `/auth` cannot grant admin access.
+1. In Cloudflare Workers Builds, connect `main` to the Worker named `lunar-jewelry`. Use the repository root, Node 24, build command `npm run build` and deploy command `npx wrangler deploy`. Use a deployment token with access to this Worker's D1 and R2 resources. R2 must be enabled in this account.
+2. Wrangler resolves the D1 database `lunaria-jewelry` (binding `DB`) and the private R2 bucket `lunaria-jewelry-images` (binding `IMAGES`) by name. It can create missing resources during deployment. Keep these names exclusive to this store. Leave `database_id` out of the shared configuration. If provisioning is denied, check the deployment token permissions or create the named resources in the same account before deploying again.
+3. Open the deployed homepage. On a completely empty database the Worker initializes the first three migrations in one batch, including five categories, and records them in `d1_migrations`. No sample products, accounts or orders are added. Databases containing application tables skip this step.
+4. For an existing database or future upgrades, use `npx wrangler login` and `npx wrangler whoami` to check the account, then run `npm run db:remote` after checking the database name. Back up old catalog prices before applying migration 0003. It sets them to $0 and rejects future nonzero prices. Historical orders remain intact. Keep preview builds separate from production data and secrets.
+5. Set a **secret** called `ADMIN_SETUP_TOKEN` under the Worker's settings. Generate a unique value with `openssl rand -hex 32` and keep it private. Save and deploy the secret. You can also use `npx wrangler secret put ADMIN_SETUP_TOKEN` after the first deploy.
+6. Visit `https://your-worker-host/admin`. Enter the token, your chosen email and a unique password of 12 to 128 characters. Click **Create admin**. Remove the setup secret after success and verify you can sign in again at `/admin`. A database constraint permits only one owner. Customer registration at `/auth` cannot grant admin access.
 
 ## Manage the store
 

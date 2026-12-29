@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "lunaria-jewelry",
+  "name": "lunar-jewelry",
   "main": "./src/server.ts",
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -10,8 +10,7 @@
     {
       "binding": "DB",
       "database_name": "lunaria-jewelry",
-      // Replace with the new D1 ID before connecting Workers Builds.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Wrangler resolves the database by name and provisions it on first deploy.
       "migrations_dir": "migrations",
     },
   ],
