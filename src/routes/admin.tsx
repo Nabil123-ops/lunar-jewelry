@@ -1,5 +1,5 @@
 import { StudioLogin } from "@/components/site/StudioLogin";
-import { studioState, logout as endSession } from "@/lib/studio.functions";
+import { changeStudioPassword, studioState, logout as endSession } from "@/lib/studio.functions";
 import type { ShopChange } from "@/lib/store.functions";
 import { photoChoices } from "@/lib/product-images";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -109,13 +109,18 @@ export function Admin({ tab }: { tab: (typeof tabs)[number] }) {
               aria-current={tab === t ? "page" : undefined}
               className={`pb-3 -mb-px border-b ${tab === t ? "border-foreground" : "border-transparent text-muted-foreground"}`}
             >
-              {t === "settings" ? "Announcement" : t}
+              {t}
             </Link>
           ))}
         </div>
         {tab === "orders" && <Orders />}
         {tab === "products" && <Products />}
-        {tab === "settings" && <Settings />}
+        {tab === "settings" && (
+          <>
+            <Settings />
+            <PasswordForm />
+          </>
+        )}
         {tab === "categories" && <Categories />}
         {tab === "storage" && <Storage />}
       </div>
@@ -743,5 +748,76 @@ function Storage() {
         Check again
       </button>
     </section>
+  );
+}
+
+function PasswordForm() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const oldPassword = String(form.get("oldPassword"));
+    const newPassword = String(form.get("newPassword"));
+    if (newPassword !== form.get("confirmPassword"))
+      return setError("The new passwords do not match.");
+    setBusy(true);
+    setError("");
+    try {
+      const result = await changeStudioPassword({ data: { oldPassword, newPassword } });
+      if (result.ok) window.location.replace("/admin");
+      else setError(result.message);
+    } catch {
+      setError("Could not update the password. Sign in again and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="max-w-2xl grid gap-4 mt-12 pt-8 border-t border-border">
+      <h2 className="text-3xl">Change admin password</h2>
+      <p className="text-sm">Use at least 12 characters. Saving signs you out on every device.</p>
+      <label>
+        Current password
+        <input
+          className={field}
+          type="password"
+          name="oldPassword"
+          autoComplete="current-password"
+          required
+          minLength={8}
+          maxLength={128}
+        />
+      </label>
+      <label>
+        New password
+        <input
+          className={field}
+          type="password"
+          name="newPassword"
+          autoComplete="new-password"
+          required
+          minLength={12}
+          maxLength={128}
+        />
+      </label>
+      <label>
+        Confirm new password
+        <input
+          className={field}
+          type="password"
+          name="confirmPassword"
+          autoComplete="new-password"
+          required
+          minLength={12}
+          maxLength={128}
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button className="action justify-self-start" disabled={busy}>
+        {busy ? "Saving…" : "Change password"}
+      </button>
+    </form>
   );
 }

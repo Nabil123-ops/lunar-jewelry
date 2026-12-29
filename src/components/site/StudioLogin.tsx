@@ -82,7 +82,7 @@ export function StudioLogin({ setup, configured }: { setup: boolean; configured:
                 required
                 name="password"
                 type={visible ? "text" : "password"}
-                minLength={12}
+                minLength={setup ? 12 : 8}
                 maxLength={128}
                 autoComplete={setup ? "new-password" : "current-password"}
                 className="min-w-0 grow bg-transparent py-3 text-base"

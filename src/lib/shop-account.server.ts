@@ -113,3 +113,44 @@ export async function authenticate({ email, password, action, token }: Credentia
   setCookie(cookie, session, { ...flags, maxAge: ttl });
   return { ok: true, message: "" };
 }
+
+export async function changePassword({
+  oldPassword,
+  newPassword,
+}: {
+  oldPassword: string;
+  newPassword: string;
+}) {
+  const request = getRequest();
+  const account = await current();
+  if (request.headers.get("origin") !== new URL(request.url).origin || account?.role !== "admin")
+    throw new Error("Owner access required.");
+  if (await limited(request, true))
+    return { ok: false, message: "Wait five minutes before trying again." };
+  if (newPassword === oldPassword || newPassword.length < 12)
+    return { ok: false, message: "Choose a different password of at least 12 characters." };
+  const db = store();
+  const saved = await db
+    .prepare("SELECT salt,password_hash FROM accounts WHERE id=? AND role='admin'")
+    .bind(account.id)
+    .first<{ salt: string; password_hash: string }>();
+  if (!saved || !match(hash(oldPassword, saved.salt), saved.password_hash))
+    return { ok: false, message: "Check your current password." };
+  const salt = randomBytes(16).toString("hex");
+  const [result] = await db.batch([
+    db
+      .prepare(
+        "UPDATE accounts SET salt=?,password_hash=? WHERE id=? AND role='admin' AND password_hash=?",
+      )
+      .bind(salt, hash(newPassword, salt), account.id, saved.password_hash),
+    db
+      .prepare(
+        "DELETE FROM sessions WHERE user_id=? AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND salt=?)",
+      )
+      .bind(account.id, account.id, salt),
+  ]);
+  if (!(result as { meta: { changes: number } }).meta.changes)
+    return { ok: false, message: "The account changed. Sign in again." };
+  deleteCookie(cookie, flags);
+  return { ok: true, message: "Password updated." };
+}
