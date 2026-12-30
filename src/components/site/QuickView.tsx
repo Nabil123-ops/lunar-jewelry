@@ -5,7 +5,7 @@ import { ArrowRight, Eye, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { type Product } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
-import { PieceImage } from "./PieceImage";
+import { ProductGallery } from "./ProductGallery";
 
 export function QuickView({ piece }: { piece: Product }) {
   const { t } = useI18n();
@@ -22,7 +22,7 @@ export function QuickView({ piece }: { piece: Product }) {
           <Dialog.Close className="quick-close" aria-label={t("close")}>
             <X size={21} />
           </Dialog.Close>
-          <PieceImage piece={piece} eager className="quick-photo" />
+          <ProductGallery piece={piece} quick />
           <div className="quick-copy">
             <p className="eyebrow text-beige-dark">{piece.material}</p>
             <Dialog.Title className="text-4xl lg:text-5xl my-4">{piece.name}</Dialog.Title>

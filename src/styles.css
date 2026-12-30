@@ -16,6 +16,7 @@
 @import "./boutique.css";
 @import "./orders.css";
 @import "./home.css";
+@import "./gallery.css";
 
 @custom-variant dark (&:is(.dark *));
 

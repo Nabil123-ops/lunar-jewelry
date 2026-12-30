@@ -1,5 +1,6 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { checkGallery, maxPhotos } from "./gallery";
 import { requireShopAuth } from "./shop-auth";
 const owner = createMiddleware({ type: "function" })
   .middleware([requireShopAuth])
@@ -100,18 +101,21 @@ const photo = z
     (s) => !s || /^\/(?![/\\])/.test(s) || /^https:\/\//i.test(s),
     "Use an HTTPS link or uploaded image.",
   );
-const product = z.object({
-  slug,
-  name: z.string().trim().min(1).max(240),
-  category: slug,
-  subcategory: z.string().max(200),
-  description: z.string().max(10000),
-  image_url: photo,
-  material: z.string().max(300),
-  price: z.literal(0),
-  is_new: z.boolean(),
-  active: z.boolean(),
-});
+const product = z
+  .object({
+    slug,
+    name: z.string().trim().min(1).max(240),
+    category: slug,
+    subcategory: z.string().max(200),
+    description: z.string().max(10000),
+    image_url: photo,
+    photos: z.array(photo).max(maxPhotos).optional(),
+    material: z.string().max(300),
+    price: z.literal(0),
+    is_new: z.boolean(),
+    active: z.boolean(),
+  })
+  .refine(checkGallery, "Choose a cover from up to ten distinct photos.");
 const mutation = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status"), id: slug, status: z.enum(statuses) }),
   z.object({ action: z.literal("save"), create: z.boolean(), product }),

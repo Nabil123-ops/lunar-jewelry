@@ -48,7 +48,13 @@ it("sets up a fresh D1 database once and records the baseline for Wrangler", asy
       .prepare("SELECT name FROM d1_migrations ORDER BY id")
       .all()
       .map((row) => row["name"]),
-  ).toEqual(["0001_store.sql", "0002_categories.sql", "0003_inquiries.sql", "0004_photos.sql"]);
+  ).toEqual([
+    "0001_store.sql",
+    "0002_categories.sql",
+    "0003_inquiries.sql",
+    "0004_photos.sql",
+    "0005_galleries.sql",
+  ]);
   expect(sql.prepare("SELECT * FROM categories").all()).toHaveLength(5);
   expect(sql.prepare("SELECT * FROM accounts").all()).toHaveLength(0);
   expect(sql.prepare("SELECT * FROM sqlite_master WHERE type='trigger'").all()).toHaveLength(2);
@@ -77,5 +83,22 @@ it("keeps large D1 photos intact and deduplicates uploads on a pre-R2 store", as
   expect(sql.prepare("SELECT count(*) AS n FROM photo_chunks").get()?.["n"]).toBe(3);
   expect(await getPhoto(db, "missing")).toBeNull();
   expect((await getPhoto(db, "photo"))?.body.equals(bytes)).toBe(true);
+  sql.close();
+});
+
+it("adds galleries to an existing store without replaying old migrations", async () => {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(
+    "CREATE TABLE products(slug TEXT PRIMARY KEY,image_url TEXT);CREATE TABLE accounts(id TEXT PRIMARY KEY);CREATE TABLE d1_migrations(name TEXT UNIQUE);INSERT INTO products VALUES('original','/original.webp');",
+  );
+  await initializeEmptyStore(localBinding(sql));
+  await initializeEmptyStore(localBinding(sql));
+  expect(sql.prepare("SELECT * FROM products").get()).toMatchObject({
+    image_url: "/original.webp",
+  });
+  expect(sql.prepare("SELECT * FROM product_galleries").all()).toHaveLength(0);
+  expect(sql.prepare("SELECT name FROM d1_migrations").all()).toEqual([
+    { name: "0005_galleries.sql" },
+  ]);
   sql.close();
 });

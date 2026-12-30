@@ -1,3 +1,4 @@
+import galleries from "../../migrations/0005_galleries.sql?raw";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it, expect } from "vitest";
 import {
@@ -18,6 +19,7 @@ import { orderSchema } from "@/lib/checkout";
 function fixture() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(schema);
+  sql.exec(galleries);
   sql.exec(`INSERT INTO categories VALUES('women','Women','','','[]',0);
  INSERT INTO accounts(id,email,role,salt,password_hash) VALUES('owner','owner@example.test','admin','a','b');`);
   const db: DB = {
@@ -151,5 +153,39 @@ describe("New store setup", () => {
       "INSERT INTO sessions VALUES('test','owner',unixepoch()+3600); DELETE FROM accounts WHERE id='owner';",
     );
     expect(sql.prepare("SELECT * FROM sessions").all()).toHaveLength(0);
+  });
+});
+
+describe("Product galleries", () => {
+  it("keeps a single legacy photo and stores ten images independently of their cover", async () => {
+    const { db, sql } = fixture();
+    const photos = Array.from({ length: 10 }, (_, i) => "/photo-" + i + ".webp");
+    await writeProduct(db, { ...product, image_url: "/old.webp" }, true);
+    expect((await readProducts(db))[0]?.photos).toEqual(["/old.webp"]);
+    const row = { ...product, image_url: photos[3]!, photos };
+    await writeProduct(db, row, false);
+    expect((await readProducts(db))[0]).toMatchObject({ photos, image_url: photos[3] });
+    const reversed = photos.slice().reverse();
+    await writeProduct(db, { ...row, photos: reversed }, false);
+    expect((await readProducts(db, true))[0]).toMatchObject({
+      photos: reversed,
+      image_url: photos[3],
+    });
+    sql.exec("DELETE FROM products WHERE slug='test'");
+    expect(sql.prepare("SELECT * FROM product_galleries").all()).toHaveLength(0);
+  });
+  it("rejects excess, duplicate and missing cover photos before writing", async () => {
+    const { db } = fixture();
+    for (const photos of [
+      Array.from({ length: 11 }, (_, i) => "/" + i),
+      ["/0", "/0"],
+      ["/1"],
+      ["/0", ""],
+    ]) {
+      await expect(writeProduct(db, { ...product, image_url: "/0", photos }, true)).rejects.toThrow(
+        "gallery",
+      );
+    }
+    expect(await readProducts(db)).toHaveLength(0);
   });
 });

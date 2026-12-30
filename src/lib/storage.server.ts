@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { env } from "cloudflare:workers";
+import { checkGallery } from "./gallery";
 import type { Product, ShopCategory } from "./catalog";
 
 export type Order = {
@@ -57,12 +58,16 @@ export async function adminRole(db: DB, userId: string) {
 export async function readProducts(db: DB, admin = false) {
   const { results } = await db
     .prepare(
-      "SELECT * FROM products " +
+      "SELECT p.*,g.urls FROM products p LEFT JOIN product_galleries g ON g.slug=p.slug " +
         (admin ? "" : "WHERE active=1 ") +
-        "ORDER BY created_at DESC,slug",
+        "ORDER BY p.created_at DESC,p.slug",
     )
-    .all<Product>();
-  return results.map((p) => ({ ...p, price: 0, active: !!p.active, is_new: !!p.is_new }));
+    .all<Product & { urls: string | null }>();
+  return results.map(({ urls, ...p }) => {
+    const gallery: string[] = urls ? JSON.parse(urls) : [];
+    const photos = gallery.includes(p.image_url) ? gallery : p.image_url ? [p.image_url] : [];
+    return { ...p, photos, price: 0, active: !!p.active, is_new: !!p.is_new };
+  });
 }
 export async function readCategories(db: DB): Promise<ShopCategory[]> {
   const { results } = await db
@@ -108,7 +113,19 @@ export async function writeProduct(db: DB, p: Product, create: boolean) {
           "UPDATE products SET name=?,price=?,category=?,subcategory=?,material=?,image_url=?,description=?,is_new=?,active=? WHERE slug=?",
         )
         .bind(...values);
-  await requireChange(stmt);
+  if (!checkGallery(p)) throw new Error("Invalid product gallery.");
+  if (!p.photos) return requireChange(stmt);
+  // Commit the ordered gallery and the shop cover in the same transaction.
+  const [result] = await db.batch([
+    stmt,
+    db
+      .prepare(
+        "INSERT INTO product_galleries(slug,urls) SELECT slug,? FROM products WHERE slug=? ON CONFLICT(slug) DO UPDATE SET urls=excluded.urls",
+      )
+      .bind(JSON.stringify(p.photos), p.slug),
+  ]);
+  if (!(result as { meta: { changes: number } }).meta.changes)
+    throw new Error("Product no longer exists.");
 }
 export async function requireChange(stmt: Statement) {
   if (!(await stmt.run()).meta.changes) throw new Error("Record not found. Refresh and try again.");

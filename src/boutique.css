@@ -463,13 +463,6 @@
   padding: clamp(24px, 4vw, 64px);
   align-self: center;
 }
-.quick-panel .quick-photo {
-  height: calc(34 * var(--dvh));
-  min-height: 170px;
-}
-.quick-panel .quick-photo > img {
-  object-fit: contain;
-}
 @media (min-width: 48rem) {
   .quick-panel {
     inset: 0;
@@ -478,10 +471,6 @@
     grid-template-columns: 1fr 1fr;
     width: min(90vw, 945px);
     height: max-content;
-  }
-  .quick-panel .quick-photo {
-    height: 100%;
-    min-height: min(calc(55 * var(--dvh)), 495px);
   }
 }
 @keyframes fade-veil {
@@ -819,12 +808,6 @@
 .product-copy > ul {
   padding-top: 20px;
   border-top: 1px solid var(--border);
-}
-.product-view > div > button {
-  overflow: hidden;
-}
-.product-view > div > button .piece-image {
-  aspect-ratio: 1;
 }
 @media (max-width: 47.99rem) {
   .catalog-cover {

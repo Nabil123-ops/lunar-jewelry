@@ -2,7 +2,7 @@ import { StudioLogin } from "@/components/site/StudioLogin";
 import { changeStudioPassword } from "@/lib/sign-in";
 import { studioState, logout as endSession } from "@/lib/studio.functions";
 import type { ShopChange } from "@/lib/store.functions";
-import { photoChoices } from "@/lib/product-images";
+import { GalleryEditor } from "@/components/site/GalleryEditor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
@@ -22,7 +22,6 @@ import {
   useCategories,
   infoQuery,
   formatPrice,
-  images,
   type Product,
   type ShopCategory,
 } from "@/lib/catalog";
@@ -253,7 +252,7 @@ const blank: Product = {
   category: "women",
   subcategory: "",
   material: "",
-  image_url: images.ring,
+  image_url: "",
   description: "",
   is_new: false,
   active: true,
@@ -288,7 +287,6 @@ function Products() {
   const qc = useQueryClient();
   const { id } = useContext(StudioContext);
   const categories = useCategories();
-  const cloud = useStorage().data?.mode === "d1";
   const [busy, setBusy] = useState(false);
   const {
     data = [],
@@ -366,7 +364,7 @@ function Products() {
     );
   if (edit)
     return (
-      <form onSubmit={save} className="max-w-2xl grid gap-4">
+      <form onSubmit={save} className="max-w-2xl grid grid-cols-1 gap-4">
         <h2 className="text-3xl">{isNewItem ? "New product" : `Edit ${edit.name}`}</h2>
         <p role="status" className="text-sm text-muted-foreground">
           {busy
@@ -419,39 +417,14 @@ function Products() {
           onChange={(e) => setEdit({ ...edit, description: e.target.value })}
           className={field}
         />
-        {cloud && (
-          <Photo
-            value={edit.image_url}
-            onChange={(url) =>
-              setEdit((current) => (current ? { ...current, image_url: url } : null))
-            }
-            onBusy={setBusy}
-          />
-        )}
-        <input
-          disabled={busy}
-          placeholder="Image link"
-          value={edit.image_url}
-          onChange={(e) => setEdit({ ...edit, image_url: e.target.value })}
-          className={field}
+        <GalleryEditor
+          value={edit}
+          busy={busy}
+          onBusy={setBusy}
+          onChange={(gallery) =>
+            setEdit((current) => (current ? { ...current, ...gallery } : null))
+          }
         />
-        <div className="flex gap-2 flex-wrap">
-          {!cloud &&
-            photoChoices.map(([u, slug]) => (
-              <button
-                type="button"
-                key={u}
-                onClick={() => setEdit({ ...edit, image_url: u })}
-                className={`w-16 h-20 border ${edit.image_url === u ? "border-foreground" : "border-transparent"}`}
-              >
-                <PieceImage
-                  thumbnail
-                  piece={{ slug, image_url: u, name: slug }}
-                  className="w-full h-full"
-                />
-              </button>
-            ))}
-        </div>
         <div className="flex gap-6 text-sm">
           <label className="flex gap-2">
             <input
@@ -507,7 +480,7 @@ function Products() {
       <button
         disabled={!!draft}
         onClick={() => {
-          setEdit(cloud ? { ...blank, image_url: "" } : blank);
+          setEdit({ ...blank });
           setIsNewItem(true);
         }}
         className="bg-foreground text-background px-6 py-3 eyebrow mb-8"

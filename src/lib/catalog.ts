@@ -131,6 +131,7 @@ export type Product = {
   subcategory: string;
   material: string;
   image_url: string;
+  photos?: string[] | undefined;
   description: string;
   is_new: boolean;
   active: boolean;

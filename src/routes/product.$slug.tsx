@@ -1,15 +1,14 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ShoppingBag, ArrowLeft, Gift, Heart, Maximize2, Truck, X } from "lucide-react";
+import { ShoppingBag, ArrowLeft, Gift, Heart, Truck } from "lucide-react";
 import { productsQuery } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
-import * as Dialog from "@radix-ui/react-dialog";
 
 import { WhatsAppIcon } from "@/components/site/Brand";
 import { ProductCard } from "@/components/site/ProductCard";
-import { PieceImage } from "@/components/site/PieceImage";
+import { ProductGallery } from "@/components/site/ProductGallery";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ context, params }) => {
@@ -59,34 +58,7 @@ function ProductPage() {
         <ArrowLeft size={17} className="rtl:rotate-180" /> {t("allJewellery")}
       </Link>
       <div className="grid md:grid-cols-2 gap-8 md:gap-[6vw] items-center">
-        <Dialog.Root>
-          <Dialog.Trigger aria-label={t("zoom")} className="relative group cursor-zoom-in">
-            <PieceImage
-              piece={p}
-              eager
-              className="aspect-square md:aspect-[4/5] max-h-[calc(78*var(--svh))] w-full"
-            />
-            <span className="absolute bottom-4 end-4 bg-background rounded-full grid place-items-center size-11">
-              <Maximize2 size={18} />
-            </span>
-          </Dialog.Trigger>
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/80" />
-            <Dialog.Content
-              aria-describedby={undefined}
-              className="fixed z-50 inset-4 m-auto max-w-5xl max-h-[calc(90*var(--dvh))] bg-ivory"
-            >
-              <Dialog.Title className="sr-only">{p.name}</Dialog.Title>
-              <PieceImage piece={p} eager className="w-full h-full full-photo" />
-              <Dialog.Close
-                aria-label={t("close")}
-                className="absolute top-3 end-3 rounded-full p-3 bg-background"
-              >
-                <X size={20} />
-              </Dialog.Close>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+        <ProductGallery key={p.slug} piece={p} />
         <div className="product-copy md:max-w-lg animate-rise">
           <p className="eyebrow text-beige-dark">{p.material}</p>
           <h1 className="text-[clamp(2.6rem,4.5vw,4.5rem)] leading-[1.04] mt-4">{p.name}</h1>
